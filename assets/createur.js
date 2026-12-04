@@ -916,5 +916,21 @@
 
   // Rendu initial : reprendre où on en était
   if (st.role) step = 1;
+
+  // Prétiré passé dans l'adresse : createur.html?pregen=david (voir assets/pregens.js)
+  (function loadPregen() {
+    let id = null; try { id = new URLSearchParams(location.search).get('pregen'); } catch (e) {}
+    const P = id && (window.PREGENS || []).find(p => p.id === id);
+    if (!P) return;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (st.handle && st.handle !== P.handle && !confirm(`Remplacer « ${st.handle} » par le prétiré ${P.handle} ?`)) return;
+    st = blank();
+    Object.assign(st, { handle: P.handle, name: P.name, role: P.role, stats: { ...P.stats }, skills: { ...st.skills, ...P.skills }, life: { ...P.life }, notes: P.notes });
+    P.gear.forEach(n => { const p = PRESETS.find(x => x[0] === n); if (p) st.gear.push({ name: p[0], cat: p[1], price: p[2], hl: p[3] }); });
+    P.cyber.forEach(cid => cyAdd(cid));
+    P.ccustom.forEach(([name, price, hl, cat]) => st.gear.push({ name, cat: cat || 'Cyberware', price, hl, loc: 'Clinique' }));
+    save(); step = STEPS.length - 1;
+    setTimeout(() => toast(`Prétiré chargé : ${P.handle}`), 300);
+  })();
   render();
 })();
